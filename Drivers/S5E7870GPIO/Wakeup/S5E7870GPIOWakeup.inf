@@ -46,7 +46,7 @@ ServiceType    = 1               ; SERVICE_KERNEL_DRIVER
 StartType      = 0               ; SERVICE_BOOT_START
 ErrorControl   = 1               ; SERVICE_ERROR_NORMAL
 ServiceBinary  = %13%\S5E7870GPIOWakeup.sys
-Dependencies  = S5E7870GPIOWakeupClx0101
+Dependencies  = GpioClx0101
 
 [Strings]
 SPSVCINST_ASSOCSERVICE = 0x00000002

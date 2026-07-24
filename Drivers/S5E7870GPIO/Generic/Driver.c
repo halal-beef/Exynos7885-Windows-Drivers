@@ -153,9 +153,6 @@ DriverEntry(
     registrationPacket.CLIENT_QueryActiveInterrupts = GPIOQueryActiveInterrupts;
     registrationPacket.CLIENT_ClearActiveInterrupts = GPIOClearActiveInterrupts;
 
-    registrationPacket.CLIENT_ConnectFunctionConfigPins = GPIOConnectFunctionConfigPins;
-    registrationPacket.CLIENT_DisconnectFunctionConfigPins = GPIODisconnectFunctionConfigPins;
-
     status = GPIO_CLX_RegisterClient(Driver, &registrationPacket, RegistryPath);
 
     TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC! Exit, Status = %!STATUS!", status);
@@ -335,7 +332,7 @@ GPIOQueryControllerBasicInformation(
         ControllerInformation->TotalPins = gpioContext->PinCount;
     }
     else {
-        TraceEvents(TRACE_LEVEL_ERROR, TRACE_DRIVER, "The specified amount of total GPIO pins on the controller is less than the amount of GPIO pins per bank! Speciied amount: %d", gpioContext->PinCount);
+        TraceEvents(TRACE_LEVEL_ERROR, TRACE_DRIVER, "The specified amount of total GPIO pins on the controller is less than the amount of GPIO pins per bank! Specified amount: %d", gpioContext->PinCount);
         return STATUS_UNSUCCESSFUL;
     }
 
@@ -382,12 +379,13 @@ GPIOStopController(
 }
 
 NTSTATUS
-GPIOConfigurePinWithFunctionConfig(
+GPIOConfigurePinFunction(
     _In_ GPIO_DEVICE_CONTEXT* Context,
     _In_ BANK_ID bankId,
     _In_ PIN_NUMBER pinNumber,
     _In_ ULONG Function,
-    _In_ UCHAR PullConfiguration
+    _In_ UCHAR PullConfiguration,
+    _In_ USHORT DriveStrength
 )
 {
     NTSTATUS status;
@@ -419,9 +417,36 @@ GPIOConfigurePinWithFunctionConfig(
         break;
     }
 
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: GPIO %d, bank %d, writing 0x%X to PULL (0x%llX)", pinNumber, bankId, reg, (ULONGLONG)(Context->Base + GPIO_CON_REG(bankId)));
+    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: GPIO %d, bank %d, writing 0x%X to PULL", pinNumber, bankId, reg);
 
     Write32((PULONG)(Context->Base + GPIO_PULL_REG(bankId)), reg);
+
+
+    reg = Read32((PULONG)(Context->Base + GPIO_DRV_REG(bankId)));
+
+    switch (DriveStrength) {
+    case GPIO_DRIVE_STRENGTH_200MA:
+    default:
+        reg &= ~GPIO_PIN_DRIVE_STRENGTH_MASK(pinNumber);
+        reg |= GPIO_PIN_DRIVE_STRENGTH(pinNumber, GPIO_DRIVE_STRENGTH_1X);
+        break;
+    case GPIO_DRIVE_STRENGTH_400MA:
+        reg &= ~GPIO_PIN_DRIVE_STRENGTH_MASK(pinNumber);
+        reg |= GPIO_PIN_DRIVE_STRENGTH(pinNumber, GPIO_DRIVE_STRENGTH_2X);
+        break;
+    case GPIO_DRIVE_STRENGTH_600MA:
+        reg &= ~GPIO_PIN_DRIVE_STRENGTH_MASK(pinNumber);
+        reg |= GPIO_PIN_DRIVE_STRENGTH(pinNumber, GPIO_DRIVE_STRENGTH_3X);
+        break;
+    case GPIO_DRIVE_STRENGTH_800MA:
+        reg &= ~GPIO_PIN_DRIVE_STRENGTH_MASK(pinNumber);
+        reg |= GPIO_PIN_DRIVE_STRENGTH(pinNumber, GPIO_DRIVE_STRENGTH_4X);
+        break;
+    }
+
+    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: GPIO %d, bank %d, writing 0x%X to DRV", pinNumber, bankId, reg);
+
+    Write32((PULONG)(Context->Base + GPIO_DRV_REG(bankId)), reg);
 
 
     reg = Read32((PULONG)(Context->Base + GPIO_CON_REG(bankId)));
@@ -436,7 +461,7 @@ GPIOConfigurePinWithFunctionConfig(
         goto Exit;
     }
 
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: GPIO %d, bank %d, writing 0x%X to CON (0x%llX)", pinNumber, bankId, reg, (ULONGLONG)(Context->Base + GPIO_CON_REG(bankId)));
+    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: GPIO %d, bank %d, writing 0x%X to CON", pinNumber, bankId, reg);
 
     Write32((PULONG)(Context->Base + GPIO_CON_REG(bankId)), reg);
 
@@ -484,7 +509,7 @@ GPIOConfigurePin(
         break;
     }
 
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: GPIO %d, bank %d, writing 0x%X to PULL (0x%llX)", pinNumber, bankId, reg, (ULONGLONG)(Context->Base + GPIO_CON_REG(bankId)));
+    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: GPIO %d, bank %d, writing 0x%X to PULL", pinNumber, bankId, reg);
 
     Write32((PULONG)(Context->Base + GPIO_PULL_REG(bankId)), reg);
 
@@ -493,6 +518,7 @@ GPIOConfigurePin(
 
     switch (DriveStrength) {
     case GPIO_DRIVE_STRENGTH_200MA:
+    default:
         reg &= ~GPIO_PIN_DRIVE_STRENGTH_MASK(pinNumber);
         reg |= GPIO_PIN_DRIVE_STRENGTH(pinNumber, GPIO_DRIVE_STRENGTH_1X);
         break;
@@ -508,13 +534,9 @@ GPIOConfigurePin(
         reg &= ~GPIO_PIN_DRIVE_STRENGTH_MASK(pinNumber);
         reg |= GPIO_PIN_DRIVE_STRENGTH(pinNumber, GPIO_DRIVE_STRENGTH_4X);
         break;
-    default:
-        status = STATUS_INVALID_PARAMETER;
-        goto Exit;
-        break;
     }
 
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: GPIO %d, bank %d, writing 0x%X to DRV (0x%llX)", pinNumber, bankId, reg, (ULONGLONG)(Context->Base + GPIO_CON_REG(bankId)));
+    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: GPIO %d, bank %d, writing 0x%X to DRV", pinNumber, bankId, reg);
 
     Write32((PULONG)(Context->Base + GPIO_DRV_REG(bankId)), reg);
 
@@ -536,58 +558,13 @@ GPIOConfigurePin(
         break;
     }
 
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: GPIO %d, bank %d, writing 0x%X to CON (0x%llX)", pinNumber, bankId, reg, (ULONGLONG)(Context->Base + GPIO_CON_REG(bankId)));
+    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: GPIO %d, bank %d, writing 0x%X to CON", pinNumber, bankId, reg);
 
     Write32((PULONG)(Context->Base + GPIO_CON_REG(bankId)), reg);
 
 Exit:
     TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC! Exit, Status = %!STATUS!", status);
     return status;
-}
-
-_Must_inspect_result_
-_IRQL_requires_(PASSIVE_LEVEL)
-NTSTATUS
-GPIOConnectFunctionConfigPins(
-    _In_ PVOID Context,
-    _In_ PGPIO_CONNECT_FUNCTION_CONFIG_PINS_PARAMETERS ConnectParameters
-)
-{
-    NTSTATUS status;
-    PGPIO_DEVICE_CONTEXT gpioContext;
-    PPIN_NUMBER pinNumberTable;
-
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC! Entry");
-    status = STATUS_SUCCESS;
-
-    gpioContext = (PGPIO_DEVICE_CONTEXT)Context;
-
-    pinNumberTable = ConnectParameters->PinNumberTable;
-    for (ULONG index = 0; index < ConnectParameters->PinCount; index++) {
-        GPIOConfigurePinWithFunctionConfig(gpioContext, pinNumberTable[index], ConnectParameters->BankId, ConnectParameters->FunctionNumber, ConnectParameters->PullConfiguration);
-
-        TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "GPIO[%d] mode: %d, pull: %d", pinNumberTable[index], ConnectParameters->FunctionNumber, ConnectParameters->PullConfiguration);
-    }
-
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC! Exit, Status = %!STATUS!", status);
-    return status;
-}
-
-_Must_inspect_result_
-_IRQL_requires_(PASSIVE_LEVEL)
-NTSTATUS
-GPIODisconnectFunctionConfigPins(
-    _In_ PVOID Context,
-    _In_ PGPIO_DISCONNECT_FUNCTION_CONFIG_PINS_PARAMETERS DisconnectParameters
-)
-{
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC! Entry");
-
-    UNREFERENCED_PARAMETER(Context);
-    UNREFERENCED_PARAMETER(DisconnectParameters);
-
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC! Exit");
-    return STATUS_SUCCESS;
 }
 
 _Must_inspect_result_
@@ -609,9 +586,14 @@ GPIOConnectIoPins(
 
     pinNumberTable = ConnectParameters->PinNumberTable;
     for (ULONG index = 0; index < ConnectParameters->PinCount; index++) {
-        GPIOConfigurePin(gpioContext, pinNumberTable[index], ConnectParameters->BankId, ConnectParameters->ConnectMode, ConnectParameters->PullConfiguration, ConnectParameters->DriveStrength);
-
-        TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "GPIO[%d] mode: %d, pull: %d", pinNumberTable[index], ConnectParameters->ConnectMode, ConnectParameters->PullConfiguration);
+        if (ConnectParameters->VendorDataLength == 1) {
+            GPIOConfigurePinFunction(gpioContext, ConnectParameters->BankId, pinNumberTable[index], *(PUCHAR)ConnectParameters->VendorData, ConnectParameters->PullConfiguration, ConnectParameters->DriveStrength);
+            TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "GPIO %d, bank %d, func: %d, pull: %d", pinNumberTable[index], ConnectParameters->BankId, *(PUCHAR)ConnectParameters->VendorData, ConnectParameters->PullConfiguration);
+        }
+        else {
+            GPIOConfigurePin(gpioContext, ConnectParameters->BankId, pinNumberTable[index], ConnectParameters->ConnectMode, ConnectParameters->PullConfiguration, ConnectParameters->DriveStrength);
+            TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "GPIO %d, bank %d, mode: %d, pull: %d", pinNumberTable[index], ConnectParameters->BankId, ConnectParameters->ConnectMode, ConnectParameters->PullConfiguration);
+        }
     }
 
     TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC! Exit, Status = %!STATUS!", status);
@@ -656,7 +638,7 @@ GPIOReadGpioPins(
     for (ULONG index = 0; index < ReadParameters->PinCount; index++) {
         reg = Read32((PULONG)(gpioContext->Base + GPIO_DAT_REG(ReadParameters->BankId)));
 
-        TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: read 0x%X from DAT (0x%llX)", reg, (ULONGLONG)(gpioContext->Base + GPIO_DAT_REG(ReadParameters->BankId)));
+        TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: read 0x%X from DAT", reg);
 
         if (reg & GPIO_PIN_HIGH_MASK(pinNumberTable[index]))
             RtlSetBit(&bitMap, index);
@@ -695,7 +677,7 @@ GPIOWriteGpioPins(
         else
             reg &= ~GPIO_PIN_HIGH_MASK(pinNumberTable[index]);
 
-        TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: writing 0x%X to DAT (0x%llX)", reg, (ULONGLONG)(gpioContext->Base + GPIO_DAT_REG(WriteParameters->BankId)));
+        TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: writing 0x%X to DAT", reg);
 
         Write32((PULONG)(gpioContext->Base + GPIO_DAT_REG(WriteParameters->BankId)), reg);
     }
@@ -723,7 +705,7 @@ GPIOMaskUnmaskInterrupt(
         reg &= ~GPIO_INT_MASKED(pinNumber);
     }
 
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: writing 0x%X to EMASK (0x%llX)", reg, (ULONGLONG)(Context->Base + GPIO_EMASK_REG(bankId)));
+    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: writing 0x%X to EMASK", reg);
 
     Write32((PULONG)(Context->Base + GPIO_EMASK_REG(bankId)), reg);
 }
@@ -790,17 +772,21 @@ GPIOEnableInterrupt(
         }
     }
 
+    if (EnableParameters->VendorDataLength == 1) {
+        GPIOConfigurePinFunction(gpioContext, EnableParameters->BankId, EnableParameters->PinNumber, *(PUCHAR)EnableParameters->VendorData, EnableParameters->PullConfiguration, GPIO_DRIVE_STRENGTH_200MA);
+    }
+    else {
+        GPIOConfigurePin(gpioContext, EnableParameters->BankId, EnableParameters->PinNumber, ConnectModeInput, EnableParameters->PullConfiguration, GPIO_DRIVE_STRENGTH_200MA);
+    }
+
     // Unmask interrupt
     GPIOMaskUnmaskInterrupt(Context, EnableParameters->BankId, EnableParameters->PinNumber, FALSE);
 
-    // Configure EINT
-    status = GPIOConfigurePinWithFunctionConfig(gpioContext, EnableParameters->BankId, EnableParameters->PinNumber, EINT, GPIO_PIN_PULL_CONFIGURATION_NONE);
-
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: writing 0x%X to ECON (0x%llX)", reg, (ULONGLONG)(gpioContext->Base + GPIO_ECON_REG(EnableParameters->BankId)));
+    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: writing 0x%X to ECON", reg);
 
     Write32((PULONG)(gpioContext->Base + GPIO_ECON_REG(EnableParameters->BankId)), reg);
 
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: GPIO[%d] bank %d interrupt enabled", EnableParameters->PinNumber, EnableParameters->BankId);
+    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: GPIO %d, bank %d, interrupt enabled", EnableParameters->PinNumber, EnableParameters->BankId);
 
     GPIO_CLX_ReleaseInterruptLock(Context, EnableParameters->BankId);
 
@@ -825,7 +811,7 @@ GPIODisableInterrupt(
     gpioContext = (PGPIO_DEVICE_CONTEXT)Context;
     status = STATUS_SUCCESS;
 
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: writing 0x%X to EPEND (0x%llX)", GPIO_INT_STATUS_MASK(DisableParameters->PinNumber), (ULONGLONG)(gpioContext->Base + GPIO_EPEND_REG(DisableParameters->BankId)));
+    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: writing 0x%X to EPEND", GPIO_INT_STATUS_MASK(DisableParameters->PinNumber));
 
     // Clear interrupt status
     Write32((PULONG)(gpioContext->Base + GPIO_EPEND_REG(DisableParameters->BankId)), GPIO_INT_STATUS_MASK(DisableParameters->PinNumber));
@@ -890,11 +876,11 @@ GPIOReconfigureInterrupt(
         }
     }
 
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: writing 0x%X to ECON (0x%llX)", reg, (ULONGLONG)(gpioContext->Base + GPIO_ECON_REG(ReconfigureParameters->BankId)));
+    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: writing 0x%X to ECON", reg);
 
     Write32((PULONG)(gpioContext->Base + GPIO_ECON_REG(ReconfigureParameters->BankId)), reg);
 
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: GPIO[%d] bank %d reconfigured", ReconfigureParameters->PinNumber, ReconfigureParameters->BankId);
+    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: GPIO %d, bank %d, interrupt reconfigured", ReconfigureParameters->PinNumber, ReconfigureParameters->BankId);
 
 Exit:
     TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC! Exit, Status = %!STATUS!", status);
@@ -926,7 +912,7 @@ GPIOMaskInterrupts(
         currentBit = RtlFindSetBits(&bitMap, 1, index);
 
         GPIOMaskUnmaskInterrupt(gpioContext, MaskParameters->BankId, (USHORT)currentBit, TRUE);
-        TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "GPIO[%d] bank %d masked", (USHORT)currentBit, MaskParameters->BankId);
+        TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "GPIO %d, bank %d, interrupt masked", (USHORT)currentBit, MaskParameters->BankId);
     }
 
     TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC! Exit");
@@ -945,7 +931,7 @@ GPIOUnmaskInterrupt(
     gpioContext = (PGPIO_DEVICE_CONTEXT)Context;
 
     GPIOMaskUnmaskInterrupt(gpioContext, UnmaskParameters->BankId, UnmaskParameters->PinNumber, FALSE);
-    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "GPIO[%d] bank %d unmasked", UnmaskParameters->PinNumber, UnmaskParameters->BankId);
+    TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "GPIO %d, bank %d, interrupt unmasked", UnmaskParameters->PinNumber, UnmaskParameters->BankId);
 
     TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC! Exit");
 
@@ -1019,7 +1005,7 @@ GPIOClearActiveInterrupts(
     for (ULONG index = 0; index < numberOfBits; index++) {
         currentBit = RtlFindSetBits(&clearActiveBitMap, 1, index);
 
-        TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: writing 0x%X to EPEND (0x%llX)", GPIO_INT_STATUS_MASK((USHORT)currentBit), (ULONGLONG)(gpioContext->Base + GPIO_EPEND_REG(ClearParameters->BankId)));
+        TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DRIVER, "%!FUNC!: writing 0x%X to EPEND", GPIO_INT_STATUS_MASK((USHORT)currentBit));
 
         Write32((PULONG)(gpioContext->Base + GPIO_EPEND_REG(ClearParameters->BankId)), GPIO_INT_STATUS_MASK((USHORT)currentBit));
     }
