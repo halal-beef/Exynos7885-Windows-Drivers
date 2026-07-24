@@ -127,6 +127,15 @@
 //       samsung,pin-pud = <0x03>;      // pull up
 //   };
 //
+//
+// A custom function can be specified in VendorData. For example, to set 0xF (EINT), specify "RawDataBuffer() {0xF}":
+//
+// GpioInt (Edge, ActiveBoth, ExclusiveAndWake, PullNone, 0, "\\_SB.GPI0", 0, ResourceConsumer, , RawDataBuffer() {0xF}) { 16 } // Power button
+//
+// GpioIo (Exclusive, PullUp, 0, 0, , "\\_SB.GPI0", , RawDataBuffer() {0xF}) {41} // Something random
+//
+// If a custom function is specified, it will override any input/output setup.
+//
 
 // EsE GPIO controller
 Device (GPI1)
