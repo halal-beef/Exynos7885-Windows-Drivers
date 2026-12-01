@@ -6,7 +6,7 @@ Signature   = "$WINDOWS NT$"
 Class       = System
 ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
 Provider    = %ProviderName%
-CatalogFile = S5E7870GPIOWakeup.cat
+CatalogFile = S5E7885GPIOWakeup.cat
 DriverVer   =
 PnpLockdown = 1
 
@@ -17,7 +17,7 @@ DefaultDestDir = 13
 1 = %DiskName%,,,""
 
 [SourceDisksFiles]
-S5E7870GPIOWakeup.sys  = 1,,
+S5E7885GPIOWakeup.sys  = 1,,
 
 ;*****************************************
 ; Install Section
@@ -27,31 +27,31 @@ S5E7870GPIOWakeup.sys  = 1,,
 %ManufacturerName% = Standard,NTARM64.10.0...16299
 
 [Standard.NTARM64.10.0...16299]
-%S5E7870GPIOWakeup.DeviceDesc% = S5E7870GPIOWakeup_Device, ACPI\EXNS0001
+%S5E7885GPIOWakeup.DeviceDesc% = S5E7885GPIOWakeup_Device, ACPI\EXNS7881
 
-[S5E7870GPIOWakeup_Device.NT]
+[S5E7885GPIOWakeup_Device.NT]
 CopyFiles = File_Copy
 
 [File_Copy]
-S5E7870GPIOWakeup.sys
+S5E7885GPIOWakeup.sys
 
 ;-------------- Service installation
-[S5E7870GPIOWakeup_Device.NT.Services]
-AddService = S5E7870GPIOWakeup,%SPSVCINST_ASSOCSERVICE%, S5E7870GPIOWakeup_Service_Inst
+[S5E7885GPIOWakeup_Device.NT.Services]
+AddService = S5E7885GPIOWakeup,%SPSVCINST_ASSOCSERVICE%, S5E7885GPIOWakeup_Service_Inst
 
-; -------------- S5E7870GPIOWakeup driver install sections
-[S5E7870GPIOWakeup_Service_Inst]
-DisplayName    = %S5E7870GPIOWakeup.SVCDESC%
+; -------------- S5E7885GPIOWakeup driver install sections
+[S5E7885GPIOWakeup_Service_Inst]
+DisplayName    = %S5E7885GPIOWakeup.SVCDESC%
 ServiceType    = 1               ; SERVICE_KERNEL_DRIVER
 StartType      = 0               ; SERVICE_BOOT_START
 ErrorControl   = 1               ; SERVICE_ERROR_NORMAL
-ServiceBinary  = %13%\S5E7870GPIOWakeup.sys
+ServiceBinary  = %13%\S5E7885GPIOWakeup.sys
 Dependencies  = GpioClx0101
 
 [Strings]
 SPSVCINST_ASSOCSERVICE = 0x00000002
 ProviderName = "Aistop"
 ManufacturerName = "Samsung"
-DiskName = "Samsung Exynos 7870 GPIO Wakeup Controller Installation Disk"
-S5E7870GPIOWakeup.DeviceDesc = "Samsung Exynos 7870 GPIO Wakeup Controller"
-S5E7870GPIOWakeup.SVCDESC = "Samsung Exynos 7870 GPIO Wakeup Controller Service"
+DiskName = "Samsung Exynos 7885 GPIO Wakeup Controller Installation Disk"
+S5E7885GPIOWakeup.DeviceDesc = "Samsung Exynos 7885 GPIO Wakeup Controller"
+S5E7885GPIOWakeup.SVCDESC = "Samsung Exynos 7885 GPIO Wakeup Controller Service"

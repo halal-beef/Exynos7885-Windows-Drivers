@@ -1,0 +1,48 @@
+#pragma once
+
+#include <ntddk.h>
+#include <wdf.h>
+#include <gpioclx.h>
+#include <acpiioct.h>
+#include "Trace.h"
+
+#define GPIO_PER_BANK 8
+#define GPIO_CON_REG(b) ((b) * 0x20)
+#define GPIO_DAT_REG(b) (GPIO_CON_REG(b) + 0x04)
+#define GPIO_PULL_REG(b) (GPIO_CON_REG(b) + 0x08)
+#define GPIO_DRV_REG(b) (GPIO_CON_REG(b) + 0x0C)
+#define GPIO_ECON_REG(b) (0x700 + (b) * 4)
+#define GPIO_EMASK_REG(b) (0x900 + (b) * 4)
+#define GPIO_EPEND_REG(b) (0xA00 + (b) * 4)
+#define GPIO_BIT(p) (1UL << (p))
+
+typedef struct _GPIO_DEVICE_CONTEXT {
+    ULONG_PTR Base;
+    ULONG Length;
+    USHORT PinCount;
+    UCHAR BankCount;
+    const UCHAR *BankPinCounts;
+    KSPIN_LOCK Lock;
+    KIRQL SynchronizeIrql;
+} GPIO_DEVICE_CONTEXT, *PGPIO_DEVICE_CONTEXT;
+
+DRIVER_INITIALIZE DriverEntry;
+EVT_WDF_OBJECT_CONTEXT_CLEANUP GPIOEvtDriverContextCleanup;
+EVT_WDF_DRIVER_DEVICE_ADD GPIOEvtDeviceAdd;
+EVT_WDF_DRIVER_UNLOAD GPIOEvtDriverUnload;
+GPIO_CLIENT_PREPARE_CONTROLLER GPIOPrepareController;
+GPIO_CLIENT_RELEASE_CONTROLLER GPIOReleaseController;
+GPIO_CLIENT_QUERY_CONTROLLER_BASIC_INFORMATION GPIOQueryControllerBasicInformation;
+GPIO_CLIENT_START_CONTROLLER GPIOStartController;
+GPIO_CLIENT_STOP_CONTROLLER GPIOStopController;
+GPIO_CLIENT_CONNECT_IO_PINS GPIOConnectIoPins;
+GPIO_CLIENT_DISCONNECT_IO_PINS GPIODisconnectIoPins;
+GPIO_CLIENT_READ_PINS GPIOReadGpioPins;
+GPIO_CLIENT_WRITE_PINS GPIOWriteGpioPins;
+GPIO_CLIENT_ENABLE_INTERRUPT GPIOEnableInterrupt;
+GPIO_CLIENT_DISABLE_INTERRUPT GPIODisableInterrupt;
+GPIO_CLIENT_RECONFIGURE_INTERRUPT GPIOReconfigureInterrupt;
+GPIO_CLIENT_MASK_INTERRUPTS GPIOMaskInterrupts;
+GPIO_CLIENT_UNMASK_INTERRUPT GPIOUnmaskInterrupt;
+GPIO_CLIENT_QUERY_ACTIVE_INTERRUPTS GPIOQueryActiveInterrupts;
+GPIO_CLIENT_CLEAR_ACTIVE_INTERRUPTS GPIOClearActiveInterrupts;

@@ -6,7 +6,7 @@ Signature   = "$WINDOWS NT$"
 Class       = System
 ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
 Provider    = %ProviderName%
-CatalogFile = S5E7870GPIO.cat
+CatalogFile = S5E7885GPIO.cat
 DriverVer   =
 PnpLockdown = 1
 
@@ -17,7 +17,7 @@ DefaultDestDir = 13
 1 = %DiskName%,,,""
 
 [SourceDisksFiles]
-S5E7870GPIO.sys  = 1,,
+S5E7885GPIO.sys  = 1,,
 
 ;*****************************************
 ; Install Section
@@ -27,31 +27,31 @@ S5E7870GPIO.sys  = 1,,
 %ManufacturerName% = Standard,NTARM64.10.0...16299
 
 [Standard.NTARM64.10.0...16299]
-%S5E7870GPIO.DeviceDesc% = S5E7870GPIO_Device, ACPI\EXNS0000
+%S5E7885GPIO.DeviceDesc% = S5E7885GPIO_Device, ACPI\EXNS7880
 
-[S5E7870GPIO_Device.NT]
+[S5E7885GPIO_Device.NT]
 CopyFiles = File_Copy
 
 [File_Copy]
-S5E7870GPIO.sys
+S5E7885GPIO.sys
 
 ;-------------- Service installation
-[S5E7870GPIO_Device.NT.Services]
-AddService = S5E7870GPIO,%SPSVCINST_ASSOCSERVICE%, S5E7870GPIO_Service_Inst
+[S5E7885GPIO_Device.NT.Services]
+AddService = S5E7885GPIO,%SPSVCINST_ASSOCSERVICE%, S5E7885GPIO_Service_Inst
 
-; -------------- S5E7870GPIO driver install sections
-[S5E7870GPIO_Service_Inst]
-DisplayName    = %S5E7870GPIO.SVCDESC%
+; -------------- S5E7885GPIO driver install sections
+[S5E7885GPIO_Service_Inst]
+DisplayName    = %S5E7885GPIO.SVCDESC%
 ServiceType    = 1               ; SERVICE_KERNEL_DRIVER
 StartType      = 0               ; SERVICE_BOOT_START
 ErrorControl   = 1               ; SERVICE_ERROR_NORMAL
-ServiceBinary  = %13%\S5E7870GPIO.sys
+ServiceBinary  = %13%\S5E7885GPIO.sys
 Dependencies  = GpioClx0101
 
 [Strings]
 SPSVCINST_ASSOCSERVICE = 0x00000002
 ProviderName = "Aistop"
 ManufacturerName = "Samsung"
-DiskName = "Samsung Exynos 7870 GPIO Controller Installation Disk"
-S5E7870GPIO.DeviceDesc = "Samsung Exynos 7870 GPIO Controller"
-S5E7870GPIO.SVCDESC = "Samsung Exynos 7870 GPIO Service"
+DiskName = "Samsung Exynos 7885 GPIO Controller Installation Disk"
+S5E7885GPIO.DeviceDesc = "Samsung Exynos 7885 GPIO Controller"
+S5E7885GPIO.SVCDESC = "Samsung Exynos 7885 GPIO Service"
