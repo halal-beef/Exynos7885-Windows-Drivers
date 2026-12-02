@@ -4,19 +4,29 @@
 #include <wdf.h>
 #include <gpioclx.h>
 #include <acpiioct.h>
-#include "Trace.h"
+#include "PinFields.h"
 
-#define GPIO_PER_BANK 8
-#define GPIO_CON_REG(b) ((b) * 0x20)
-#define GPIO_DAT_REG(b) (GPIO_CON_REG(b) + 0x04)
-#define GPIO_PULL_REG(b) (GPIO_CON_REG(b) + 0x08)
-#define GPIO_DRV_REG(b) (GPIO_CON_REG(b) + 0x0C)
-#define GPIO_ECON_REG(b) (0x700 + (b) * 4)
-#define GPIO_EMASK_REG(b) (0x900 + (b) * 4)
-#define GPIO_EPEND_REG(b) (0xA00 + (b) * 4)
-#define GPIO_BIT(p) (1UL << (p))
+#define GPIO_PER_BANK  8
+#define GPIO_MAX_BANKS 17
 
-typedef struct _GPIO_DEVICE_CONTEXT {
+typedef struct _GPIO_FUNCTION_STATE
+{
+    UCHAR Function;
+    UCHAR Pull;
+    BOOLEAN Active;
+} GPIO_FUNCTION_STATE;
+
+#define GPIO_CON_REG(b)   ((b)*0x20)
+#define GPIO_DAT_REG(b)   (GPIO_CON_REG(b) + 0x04)
+#define GPIO_PULL_REG(b)  (GPIO_CON_REG(b) + 0x08)
+#define GPIO_DRV_REG(b)   (GPIO_CON_REG(b) + 0x0C)
+#define GPIO_ECON_REG(b)  (0x700 + (b)*4)
+#define GPIO_EMASK_REG(b) (0x900 + (b)*4)
+#define GPIO_EPEND_REG(b) (0xA00 + (b)*4)
+#define GPIO_BIT(p)       (1UL << (p))
+
+typedef struct _GPIO_DEVICE_CONTEXT
+{
     ULONG_PTR Base;
     ULONG Length;
     USHORT PinCount;
@@ -24,10 +34,10 @@ typedef struct _GPIO_DEVICE_CONTEXT {
     const UCHAR *BankPinCounts;
     KSPIN_LOCK Lock;
     KIRQL SynchronizeIrql;
+    GPIO_FUNCTION_STATE FunctionState[GPIO_MAX_BANKS][GPIO_PER_BANK];
 } GPIO_DEVICE_CONTEXT, *PGPIO_DEVICE_CONTEXT;
 
 DRIVER_INITIALIZE DriverEntry;
-EVT_WDF_OBJECT_CONTEXT_CLEANUP GPIOEvtDriverContextCleanup;
 EVT_WDF_DRIVER_DEVICE_ADD GPIOEvtDeviceAdd;
 EVT_WDF_DRIVER_UNLOAD GPIOEvtDriverUnload;
 GPIO_CLIENT_PREPARE_CONTROLLER GPIOPrepareController;
@@ -37,6 +47,8 @@ GPIO_CLIENT_START_CONTROLLER GPIOStartController;
 GPIO_CLIENT_STOP_CONTROLLER GPIOStopController;
 GPIO_CLIENT_CONNECT_IO_PINS GPIOConnectIoPins;
 GPIO_CLIENT_DISCONNECT_IO_PINS GPIODisconnectIoPins;
+GPIO_CLIENT_CONNECT_FUNCTION_CONFIG_PINS GPIOConnectFunctionConfigPins;
+GPIO_CLIENT_DISCONNECT_FUNCTION_CONFIG_PINS GPIODisconnectFunctionConfigPins;
 GPIO_CLIENT_READ_PINS GPIOReadGpioPins;
 GPIO_CLIENT_WRITE_PINS GPIOWriteGpioPins;
 GPIO_CLIENT_ENABLE_INTERRUPT GPIOEnableInterrupt;

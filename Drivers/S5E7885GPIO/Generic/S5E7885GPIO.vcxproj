@@ -15,7 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\Controller.h" />
-    <ClInclude Include="..\Trace.h" />
+    <ClInclude Include="..\PinFields.h" />
   </ItemGroup>
   <ItemGroup>
     <Inf Include="S5E7885GPIO.inf" />
@@ -56,8 +56,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
     <ClCompile>
       <PreprocessorDefinitions>GPIO_WAKEUP_CONTROLLER=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <WppPreprocessorDefinitions>ENABLE_WPP_RECORDER=1;WPP_EMIT_FUNC_NAME</WppPreprocessorDefinitions>
-      <WppScanConfigurationData>..\Trace.h</WppScanConfigurationData>
+      <WppEnabled>false</WppEnabled>
     </ClCompile>
     <DriverSign>
       <FileDigestAlgorithm>sha256</FileDigestAlgorithm>
@@ -69,8 +68,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
     <ClCompile>
       <PreprocessorDefinitions>GPIO_WAKEUP_CONTROLLER=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <WppPreprocessorDefinitions>ENABLE_WPP_RECORDER=1;WPP_EMIT_FUNC_NAME</WppPreprocessorDefinitions>
-      <WppScanConfigurationData>..\Trace.h</WppScanConfigurationData>
+      <WppEnabled>false</WppEnabled>
     </ClCompile>
     <DriverSign>
       <FileDigestAlgorithm>sha256</FileDigestAlgorithm>
